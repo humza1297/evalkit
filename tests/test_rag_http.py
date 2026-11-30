@@ -190,6 +190,7 @@ def test_deterministic_scorers():
     from evalkit.scorers.deterministic import is_refusal
 
     assert is_refusal("That is not mentioned in the documents.")
+    assert is_refusal("I don’t know based on the provided documents.")  # curly apostrophe (gemma3)
     assert not is_refusal("Closing costs are not included in the commission.")
     gold = Case(id="4", input="q", metadata={"source_docs": ["a", "b"]})
     assert _score("retrieval_hit", gold, "x", [Chunk("1", "a", "t")]).value == 0.5

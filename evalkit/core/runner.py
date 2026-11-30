@@ -133,7 +133,7 @@ def run(cfg: ProjectConfig, *, resume: Path | None = None, limit: int | None = N
     for obj in [*targets, *scorers]:
         obj.setup()  # resolves providers -> confidentiality guard fails fast here
     weights = {s.name: s.weight for s in scorers}
-    scorer_fp = stable_hash([cfg.scorers, cfg.judge])
+    scorer_fp = stable_hash([cfg.scorers, cfg.judge, _scorer_version()])  # scoring-code changes trigger a rescore
 
     if resume:
         run_dir = resume

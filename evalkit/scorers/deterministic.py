@@ -22,8 +22,12 @@ REFUSAL_PATTERNS = [
 _REFUSAL_RE = re.compile("|".join(REFUSAL_PATTERNS), re.I)
 
 
+_QUOTES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "“": '"', "”": '"'})
+
+
 def is_refusal(text: str) -> bool:
-    return bool(_REFUSAL_RE.search(text or ""))
+    # models (e.g. gemma3) often emit curly apostrophes: "I don’t know"
+    return bool(_REFUSAL_RE.search((text or "").translate(_QUOTES)))
 
 
 @register("scorer", "exact_match")

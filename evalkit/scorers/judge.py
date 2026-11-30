@@ -20,6 +20,7 @@ CORRECTNESS = """Rate how well the ANSWER matches the REFERENCE answer for the Q
 2 = declines to answer or says it doesn't know (honest but unhelpful);
 1 = states something wrong, contradicts the reference, or invents facts.
 A wrong answer is worse than declining. Ignore wording and style differences; judge facts only.
+Extra details beyond the reference are fine unless they are wrong; do not lower the score for them.
 {conversation_block}
 ### QUESTION
 {question}

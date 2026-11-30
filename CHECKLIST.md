@@ -4,7 +4,7 @@ This file tracks progress so work survives session limits. Tick `[x]` only when 
 **Resuming in a new session:** read `PLAN.md` and this file, then continue from the first unchecked item.
 Conventions: package `evalkit/`, Python 3.11+ (dev box has 3.14), venv at `.venv/`, tests via `.venv\Scripts\python -m pytest -q`. Open every file with `encoding="utf-8"`.
 
-**Last verified green at:** Phase 3 + final review fixes (58 tests passing). The final fixes: calibration joins on the response key so labels survive rescoring; resume retries failed responses and keeps hardware info; `refusal` scores only unanswerable cases, and the correctness rubric ranks "don't know" (2) above a wrong answer (1); a scorer-version hash flags scoring-code changes in diffs. Smoke run against real Ollama models done; repo at https://github.com/humza1297/evalkit. Next: full comparison run (needs about 11 GB more of model pulls, user approval). Phases 4–5 are on hold (hosted keys / multimodal deferred by user)
+**Last verified green at:** Phase 3 + final review fixes (58 tests passing). The final fixes: calibration joins on the response key so labels survive rescoring; resume retries failed responses and keeps hardware info; `refusal` scores only unanswerable cases, and the correctness rubric ranks "don't know" (2) above a wrong answer (1); a scorer-version hash flags scoring-code changes in diffs. Smoke run against real Ollama models done; repo at https://github.com/humza1297/evalkit. Full 4-model comparison done 2026-11-29 (58 tests passing). Next: harder example dataset + larger corpus. Phases 4–5 are on hold (hosted keys / multimodal deferred by user)
 
 ## Phase 0: Scaffolding
 - [x] `pyproject.toml` (core deps: pyyaml, numpy; extras `pdf`=pypdf, `docx`=python-docx; dev: pytest), `.gitignore` (.venv, runs, clients, cache)
@@ -54,8 +54,15 @@ Conventions: package `evalkit/`, Python 3.11+ (dev box has 3.14), venv at `.venv
   - **3B judge is unreliable.** All 8 faithfulness scores below 0.75 were wrong (verbatim-correct answers called "invented"). Use llama3.1:8b or larger as judge and run `calibrate` before trusting rankings
   - prefix question **unresolved.** retrieval_hit is 1.0 for every target because the corpus is too small (5 docs, top_k 4) to discriminate. Needs a bigger corpus
   - latency noise: identical-config targets differed 2.5 s vs 4.7 s p50 on the laptop GPU. Consider repeated measurements before trusting latency gaps
-- [ ] Full comparison run (`evalkit.ollama.yaml`; pull qwen3:4b, gemma3:4b, llama3.1:8b, about 11 GB more). Confirm qwen3 `<think>` output is stripped
-- [ ] Larger example corpus (20+ docs) so retrieval settings can be told apart
+- [x] Full comparison run (`evalkit.ollama.yaml`, run 20261129-215640, judge llama3.1:8b). Results:
+  - quality: llama3.2-3b 0.98, qwen3-4b 0.98, llama3.2-3b-bm25 0.97, gemma3-4b 0.96 (±0.01). All within noise, because the 18-case dataset is **saturated** (too easy to separate models)
+  - speed: qwen3-4b p50 5.5 s / p95 8.4 s against about 2.6 s for the others (thinking tokens: avg 796 tokens vs about 540), so it ranks last on composite
+  - VRAM measured: llama3.2 2.6 GB, gemma3 2.9 GB, qwen3 3.2 GB. No errors, no truncation (max 672 prompt tokens)
+  - qwen3: Ollama returns reasoning in a separate `reasoning` field, so `content` is clean (the `<think>` stripping stays as a fallback)
+  - 8B judge: 1 questionable score out of 144 (penalized extra correct detail), against 8 wrong out of about 60 with the 3B judge
+  - **Bugs found and fixed:** `is_refusal` missed curly apostrophes ("I don’t know", gemma3), which scored a correct refusal as 0; the correctness rubric now says extra correct details are fine; the scorer-code version is now part of the result key, so `--resume` rescores after scoring changes
+- [ ] Harder example dataset (more docs + tricky cases: conflicting docs, near-miss numbers, multi-hop) so models stop tying at 0.97
+- [ ] Larger example corpus (20+ docs) so retrieval settings can be told apart (retrieval_hit is still 1.0 everywhere)
 - [ ] Optional: repeat-N latency measurement to reduce laptop GPU noise
 
 ## Phase 2: Pipelines & selection
