@@ -1,7 +1,7 @@
 # Hard example: 26 docs (md, txt, csv, docx) built to separate models and retrieval settings.
 # Case types (tags): superseded, exception, near_miss, distractor (look-alike branches), table, aggregation,
 # arithmetic, multi_doc, negation/policy, long_doc, followup, unanswerable/tempting.
-# Models: ollama pull llama3.2:3b qwen3:4b gemma3:4b llama3.1:8b nomic-embed-text
+# Models: ollama pull llama3.2:3b qwen3:4b qwen3:4b-instruct gemma3:4b llama3.1:8b nomic-embed-text
 project: harbor-point-hard
 confidential: true
 corpus: ./docs
@@ -24,7 +24,11 @@ targets:
      query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600}
   - {name: qwen3-4b,     type: rag, model: ollama/qwen3:4b,    retriever: hybrid, embedder: ollama/nomic-embed-text,
      query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600, max_tokens: 2048}
-  - {name: gemma3-4b,    type: rag, model: ollama/gemma3:4b,   retriever: hybrid, embedder: ollama/nomic-embed-text,
+  # qwen3:4b is the thinking-only 2507 build (think:false, /no_think and reasoning_effort are ignored);
+  # the non-thinking twin is a separate model
+  - {name: qwen3-4b-instruct, type: rag, model: ollama/qwen3:4b-instruct, retriever: hybrid, embedder: ollama/nomic-embed-text,
+     query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600}
+  - {name: gemma3-4b,   type: rag, model: ollama/gemma3:4b,   retriever: hybrid, embedder: ollama/nomic-embed-text,
      query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600}
   # retrieval comparison (same model)
   - {name: llama-bm25,          type: rag, model: ollama/llama3.2:3b, retriever: bm25, top_k: 4, chunk_size: 600}

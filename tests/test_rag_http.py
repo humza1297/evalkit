@@ -191,6 +191,8 @@ def test_deterministic_scorers():
 
     assert is_refusal("That is not mentioned in the documents.")
     assert is_refusal("I don’t know based on the provided documents.")  # curly apostrophe (gemma3)
+    assert is_refusal("You don't know based on the provided documents.")  # echo of the pack prompt (qwen3-instruct)
+    assert not is_refusal("You don't need an appointment at the Bayview office.")
     assert not is_refusal("Closing costs are not included in the commission.")
     gold = Case(id="4", input="q", metadata={"source_docs": ["a", "b"]})
     assert _score("retrieval_hit", gold, "x", [Chunk("1", "a", "t")]).value == 0.5

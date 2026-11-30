@@ -18,6 +18,8 @@ REFUSAL_PATTERNS = [
     r"\bi (?:do not|don't) have (?:any |enough )?(?:information|details?|data)\b",
     rf"\b{_SRC} (?:do(?:es)? not|don't|doesn't) (?:mention|say|specify|state|contain|include|cover|provide|address)\b",
     r"\b(?:unable|not able) to (?:find|answer|determine|locate)\b",
+    # literal echo of the rag pack prompt ("say you don't know based on the provided documents")
+    rf"\byou (?:do not|don't) know based on {_SRC}",
 ]
 _REFUSAL_RE = re.compile("|".join(REFUSAL_PATTERNS), re.I)
 
