@@ -1,0 +1,10 @@
+service,fee,applies_to,notes
+Rental application,$45 per adult,Tenants,Non-refundable
+Pet deposit,$400 per pet,Tenants,Refundable; maximum 2 pets; never charged for service animals
+Late rent,5% of monthly rent,Tenants,After a 5-day grace period
+Lease renewal,$150 per renewal,Owners,Residential rentals only
+Leasing (new tenant),50% of one month's rent,Owners,Per tenant placed
+Property management,8% of monthly rent,Owners,Of rent collected
+Transaction coordination,$395 per closing,Buyers,Charged at closing
+Listing cancellation (standard),$500,Sellers,If cancelled within the first 60 days
+Listing cancellation (Kestrel Heights Luxury Program),"$1,500",Sellers,If cancelled within the first 90 days

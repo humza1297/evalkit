@@ -4,7 +4,7 @@ This file tracks progress so work survives session limits. Tick `[x]` only when 
 **Resuming in a new session:** read `PLAN.md` and this file, then continue from the first unchecked item.
 Conventions: package `evalkit/`, Python 3.11+ (dev box has 3.14), venv at `.venv/`, tests via `.venv\Scripts\python -m pytest -q`. Open every file with `encoding="utf-8"`.
 
-**Last verified green at:** Phase 3 + final review fixes (58 tests passing). The final fixes: calibration joins on the response key so labels survive rescoring; resume retries failed responses and keeps hardware info; `refusal` scores only unanswerable cases, and the correctness rubric ranks "don't know" (2) above a wrong answer (1); a scorer-version hash flags scoring-code changes in diffs. Smoke run against real Ollama models done; repo at https://github.com/humza1297/evalkit. Full 4-model comparison done 2026-11-29 (58 tests passing). Next: harder example dataset + larger corpus. Phases 4–5 are on hold (hosted keys / multimodal deferred by user)
+**Last verified green at:** Phase 3 + final review fixes (58 tests passing). The final fixes: calibration joins on the response key so labels survive rescoring; resume retries failed responses and keeps hardware info; `refusal` scores only unanswerable cases, and the correctness rubric ranks "don't know" (2) above a wrong answer (1); a scorer-version hash flags scoring-code changes in diffs. Smoke run against real Ollama models done; repo at https://github.com/humza1297/evalkit. Full 4-model comparison done 2026-11-29 (58 tests passing). Hard example (26 docs, 53 cases) built and run 2026-11-30 (58 tests passing). Phases 4–5 are on hold (hosted keys / multimodal deferred by user)
 
 ## Phase 0: Scaffolding
 - [x] `pyproject.toml` (core deps: pyyaml, numpy; extras `pdf`=pypdf, `docx`=python-docx; dev: pytest), `.gitignore` (.venv, runs, clients, cache)
@@ -61,8 +61,16 @@ Conventions: package `evalkit/`, Python 3.11+ (dev box has 3.14), venv at `.venv
   - qwen3: Ollama returns reasoning in a separate `reasoning` field, so `content` is clean (the `<think>` stripping stays as a fallback)
   - 8B judge: 1 questionable score out of 144 (penalized extra correct detail), against 8 wrong out of about 60 with the 3B judge
   - **Bugs found and fixed:** `is_refusal` missed curly apostrophes ("I don’t know", gemma3), which scored a correct refusal as 0; the correctness rubric now says extra correct details are fine; the scorer-code version is now part of the result key, so `--resume` rescores after scoring changes
-- [ ] Harder example dataset (more docs + tricky cases: conflicting docs, near-miss numbers, multi-hop) so models stop tying at 0.97
-- [ ] Larger example corpus (20+ docs) so retrieval settings can be told apart (retrieval_hit is still 1.0 everywhere)
+- [x] Harder example dataset: `examples/harborpoint-hard/eval.jsonl`, 53 cases tagged superseded, exception, near_miss, distractor, table, aggregation, arithmetic, multi_doc, negation, long_doc, followup, tempting
+- [x] Larger example corpus: 26 files (md, txt, 3 csv, docx handbook), 56 documents / 71 chunks at size 600
+- [x] Hard-example run (`examples/harborpoint-hard/evalkit.ollama.yaml`, run 20261129-223859, judge llama3.1:8b, 78 min). Results after rescoring:
+  - quality: llama-bm25 0.96, llama3.2-3b (hybrid) 0.96, llama-embed-noprefix 0.95, llama-embed-prefix 0.92, qwen3-4b 0.92, gemma3-4b 0.90 (±0.01–0.03). The spread is now 0.06, against 0.02 on the starter example
+  - retrieval_hit now differs: 0.99 (bm25, hybrid) vs 0.96 (embedding). BM25 wins on this corpus: aggregation 1.0 vs 0.53 (prefix) / 0.76 (no prefix). The nomic prefix did **not** help here (0.92 vs 0.95, worse on superseded 0.71 vs 0.92), so the prefix question is answered for this corpus: no gain
+  - where models fail: gemma3 on superseded (0.60, quoted the 2024 $7,500 minimum) and distractor (0.81, mixed up Northshore and another branch's Monday hours); qwen3 on superseded (0.64) and exception (0.75); llama3.2 over-cautious on table status (said "don't know" when the row said `pending`)
+  - qwen3-4b: 2 empty answers (thinking used all 2048 tokens), p50 17.5 s / p95 88.7 s, avg 897 completion tokens, so it ranks last on composite. gemma3 is fastest (p50 3.1 s). Hybrid targets are slower than bm25 (5.2 s vs 3.7 s) because each query is embedded
+  - **Fixed:** the faithfulness prompt now includes the question and says calculated values and claims matching any of several conflicting passages count as supported. This removed wrong 0s on short answers (tbl-01), arithmetic (ar-03, ar-04) and dual agency (sup-04). tbl-04 now accepts listing IDs as well as addresses
+  - **Known judge limit:** llama3.1:8b still scores the correct $9,000 (sup-02) as unfaithful on all 5 targets that gave it, because the superseded $7,500 is in the context. Run `calibrate` or use a larger judge before trusting faithfulness on superseded cases
+  - follow-up idea: a qwen3 target with thinking disabled, to see its quality without the latency cost
 - [ ] Optional: repeat-N latency measurement to reduce laptop GPU noise
 
 ## Phase 2: Pipelines & selection

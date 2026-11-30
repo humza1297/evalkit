@@ -19,6 +19,28 @@ python -m venv .venv
 
 The demo uses the deterministic `mock` provider, so its ranking is a pipeline demo and not a real comparison.
 
+## Examples
+
+| Example | What it is |
+|---|---|
+| `examples/realestate/` | Small starter: 5 documents and 18 cases, plus mock, smoke, Ollama and chatbot configs. Real models score about 0.97 on it, too easy to separate them |
+| `examples/harborpoint-hard/` | 26 documents (md, txt, csv, docx) and 53 cases built to separate models and retrieval settings |
+
+The hard example's cases are tagged by type:
+- `superseded`: an old policy contradicts the current one
+- `exception`: a rule with a special case
+- `near_miss`: numbers that are easy to confuse
+- `distractor`: offices that look alike
+- `table`, `aggregation`: lookups and filters across CSV rows
+- `arithmetic`: answers that need a calculation
+- `multi_doc`: answers that need more than one document
+- `negation`: policy refusals
+- `long_doc`: facts buried in the DOCX handbook
+- `followup`: questions that depend on earlier turns
+- `tempting`: unanswerable questions that sit close to real content
+
+The report breaks quality down by these tags, which shows *where* each setup fails.
+
 ## Workflow for a client engagement
 
 1. Put the client's documents in `clients/<name>/docs/`. The `clients/` directory is gitignored.

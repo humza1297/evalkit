@@ -1,0 +1,37 @@
+# Hard example: 26 docs (md, txt, csv, docx) built to separate models and retrieval settings.
+# Case types (tags): superseded, exception, near_miss, distractor (look-alike branches), table, aggregation,
+# arithmetic, multi_doc, negation/policy, long_doc, followup, unanswerable/tempting.
+# Models: ollama pull llama3.2:3b qwen3:4b gemma3:4b llama3.1:8b nomic-embed-text
+project: harbor-point-hard
+confidential: true
+corpus: ./docs
+dataset: ./eval.jsonl
+pack: rag
+judge: ollama/llama3.1:8b
+concurrency: 1
+
+scorers:
+  - {name: answer_correctness, weight: 2.0}
+  - {name: faithfulness, weight: 1.5}
+  - {name: contains, weight: 1.0}
+  - {name: refusal, weight: 1.0}
+  - {name: must_not_contain, weight: 0.5}
+  - {name: retrieval_hit, weight: 0.0}
+
+targets:
+  # model comparison (same retrieval: hybrid, prefixed, smaller chunks so retrieval matters)
+  - {name: llama3.2-3b,  type: rag, model: ollama/llama3.2:3b, retriever: hybrid, embedder: ollama/nomic-embed-text,
+     query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600}
+  - {name: qwen3-4b,     type: rag, model: ollama/qwen3:4b,    retriever: hybrid, embedder: ollama/nomic-embed-text,
+     query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600, max_tokens: 2048}
+  - {name: gemma3-4b,    type: rag, model: ollama/gemma3:4b,   retriever: hybrid, embedder: ollama/nomic-embed-text,
+     query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600}
+  # retrieval comparison (same model)
+  - {name: llama-bm25,          type: rag, model: ollama/llama3.2:3b, retriever: bm25, top_k: 4, chunk_size: 600}
+  - {name: llama-embed-prefix,  type: rag, model: ollama/llama3.2:3b, retriever: embedding, embedder: ollama/nomic-embed-text,
+     query_prefix: "search_query: ", doc_prefix: "search_document: ", top_k: 4, chunk_size: 600}
+  - {name: llama-embed-noprefix, type: rag, model: ollama/llama3.2:3b, retriever: embedding, embedder: ollama/nomic-embed-text,
+     top_k: 4, chunk_size: 600}
+
+weights: {quality: 0.7, latency: 0.2, cost: 0.1}
+budgets: {latency_s: 4.0, min_quality: 0.5, vram_gb: 8}

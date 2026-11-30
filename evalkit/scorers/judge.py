@@ -36,6 +36,13 @@ FAITHFULNESS = """Rate whether every factual claim in the ANSWER is supported by
 5 = every claim is supported; 4 = one minor unsupported detail; 3 = some unsupported claims;
 2 = mostly unsupported; 1 = contradicts the context or invents facts.
 Do not judge whether the answer is helpful, only whether it is grounded in the context.
+- A short answer such as a name or number is supported if the context states it for what the QUESTION asks.
+- A value correctly calculated from figures in the context (a sum, a product) counts as supported.
+- If passages disagree (for example an old and a current version of a policy), a claim that matches any
+  passage counts as supported.
+
+### QUESTION
+{question}
 
 ### CONTEXT
 {context}
@@ -121,7 +128,7 @@ class Faithfulness(JudgeScorer):
             return self.skip("no context to check against")
         if is_refusal(resp.output):
             return self.skip("answer is a refusal")
-        return self.ask(FAITHFULNESS.format(context=context, answer=resp.output))
+        return self.ask(FAITHFULNESS.format(question=case.input, context=context, answer=resp.output))
 
 
 @register("scorer", "rubric")

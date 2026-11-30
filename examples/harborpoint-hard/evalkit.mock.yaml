@@ -1,0 +1,18 @@
+# Offline sanity check of the hard example (mock provider: pipeline demo, not a ranking).
+project: harbor-point-hard (mock)
+confidential: true
+corpus: ./docs
+dataset: ./eval.jsonl
+pack: rag
+judge: mock/judge
+scorers:
+  - {name: answer_correctness, weight: 2.0}
+  - {name: faithfulness, weight: 1.5}
+  - {name: contains, weight: 1.0}
+  - {name: refusal, weight: 1.0}
+  - {name: must_not_contain, weight: 0.5}
+  - {name: retrieval_hit, weight: 0.0}
+targets:
+  - {name: bm25,      type: rag, model: mock/extractive, retriever: bm25, top_k: 4, chunk_size: 600}
+  - {name: embedding, type: rag, model: mock/extractive, retriever: embedding, embedder: mock/hash, top_k: 4, chunk_size: 600}
+  - {name: hybrid,    type: rag, model: mock/extractive, retriever: hybrid, embedder: mock/hash, top_k: 4, chunk_size: 600}

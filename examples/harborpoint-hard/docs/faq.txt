@@ -1,0 +1,17 @@
+Harbor Point Realty: Client FAQ
+(Fictional sample data for evalkit demos.)
+
+Which areas do you serve?
+Bayview, Old Harbor, Kestrel Heights and the Northshore district.
+
+Do you offer mortgages?
+No. Harbor Point does not offer loans or quote interest rates. Agents can share a list of local lenders, but do not recommend a specific lender or rate.
+
+Can I tour a home virtually?
+Yes. Every listing includes a 3D tour, and agents can do live video walkthroughs on request.
+
+Do your agents speak other languages?
+Yes. See the agent directory for each agent's languages.
+
+Can you tell me whether a neighborhood is safe or has good schools?
+Agents cannot give opinions on safety or school quality. Please use official public sources.

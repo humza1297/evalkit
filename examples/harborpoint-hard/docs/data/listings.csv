@@ -1,0 +1,15 @@
+listing_id,address,neighborhood,list_price,beds,baths,status,listing_agent
+HP-101,14 Heron Lane,Bayview,545000,3,2,active,Lucia Ferreira
+HP-102,230 Tidewater Ave #4,Bayview,389000,2,1,active,Lucia Ferreira
+HP-103,9 Pelican Court,Bayview,615000,3,2.5,active,Marcus Lee
+HP-104,77 Saltmarsh Rd,Bayview,579000,4,2,pending,Marcus Lee
+HP-105,88 Summit Ridge,Kestrel Heights,2150000,5,4.5,pending,Dana Ruiz
+HP-106,12 Summit Plaza #1802,Kestrel Heights,1650000,3,3,active,Jonah Whitfield
+HP-107,3 Eagle Crest Dr,Kestrel Heights,2890000,6,5,active,Dana Ruiz
+HP-108,41 Gull Point Rd,Northshore,725000,4,3,active,Mei Chen
+HP-109,5 Driftwood Way,Northshore,698000,3,2,sold,Mei Chen
+HP-110,120 Lighthouse Blvd,Northshore,812000,4,3.5,active,Aisha Rahman
+HP-111,18 Old Harbor St,Old Harbor,455000,2,2,active,Sam Okafor
+HP-112,62 Wharf Row #3,Old Harbor,329000,1,1,active,Sam Okafor
+HP-113,7 Chandler Alley,Old Harbor,512000,3,2,sold,Sam Okafor
+HP-114,301 Bayfront Terrace,Bayview,598000,3,2,active,Lucia Ferreira
