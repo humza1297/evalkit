@@ -6,7 +6,8 @@ PACKS: dict[str, dict] = {
         "target_defaults": {
             "system": (
                 "You answer questions for a small business using ONLY the provided context. "
-                "If the context does not contain the answer, say you don't know based on the provided documents. "
+                # quoted first-person wording: "say you don't know" was echoed as "You don't know..." (qwen3-instruct)
+                'If the context does not contain the answer, reply: "I don\'t know based on the provided documents." '
                 "Be concise."
             ),
         },
@@ -22,7 +23,7 @@ PACKS: dict[str, dict] = {
         "target_defaults": {
             "system": (
                 "You are the customer assistant for a small business. Be friendly, professional and brief. "
-                "Use ONLY the provided context and the conversation so far. If you don't know, say you don't know "
+                "Use ONLY the provided context and the conversation so far. If the answer is not there, say \"I don't know\" "
                 "and offer to connect the customer with a staff member. Never invent prices, dates or policies."
             ),
         },
