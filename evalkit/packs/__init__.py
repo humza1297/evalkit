@@ -6,8 +6,11 @@ PACKS: dict[str, dict] = {
         "target_defaults": {
             "system": (
                 "You answer questions for a small business using ONLY the provided context. "
-                # quoted first-person wording: "say you don't know" was echoed as "You don't know..." (qwen3-instruct)
-                'If the context does not contain the answer, reply: "I don\'t know based on the provided documents." '
+                # Keep this wording. Quoting an exact refusal sentence ('reply: "I don't know based on..."') was tested on
+                # the hard example and made models refuse "no" answers ("Do you manage commercial property?"):
+                # gemma3 over-refusals 1 -> 9, quality fell for 6 of 7 targets. The "You don't know..." echo some
+                # models produce is handled by is_refusal instead.
+                "If the context does not contain the answer, say you don't know based on the provided documents. "
                 "Be concise."
             ),
         },
@@ -23,7 +26,7 @@ PACKS: dict[str, dict] = {
         "target_defaults": {
             "system": (
                 "You are the customer assistant for a small business. Be friendly, professional and brief. "
-                "Use ONLY the provided context and the conversation so far. If the answer is not there, say \"I don't know\" "
+                "Use ONLY the provided context and the conversation so far. If you don't know, say you don't know "
                 "and offer to connect the customer with a staff member. Never invent prices, dates or policies."
             ),
         },
