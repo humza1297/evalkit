@@ -22,7 +22,11 @@ class OpenAICompatProvider(Provider):
         self.base_url = self.cfg["base_url"].rstrip("/")
         self.local = local
         self.timeout = float(self.cfg.get("timeout", 120))
+        # failure policy: up to 1 + retries attempts on 5xx, 429, timeouts and connection errors, waiting
+        # backoff * 1, 2, 4... s (max 8 s). Other 4xx fail at once. There is no model fallback: a failed
+        # request becomes a target error (quality 0), and `run --resume` retries it later.
         self.retries = int(self.cfg.get("retries", 2))
+        self.backoff = float(self.cfg.get("backoff", 1.0))
         key_env = self.cfg.get("api_key_env")
         self.api_key = os.environ.get(key_env, "") if key_env else self.cfg.get("api_key", "")
 
@@ -33,21 +37,27 @@ class OpenAICompatProvider(Provider):
             headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})},
             method="POST",
         )
-        last: Exception | None = None
+        last = ""
+        attempts = 0
         for attempt in range(self.retries + 1):
+            attempts += 1
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                    return json.loads(resp.read().decode("utf-8"))
+                    raw = resp.read().decode("utf-8", "replace")
+                try:
+                    return json.loads(raw)
+                except ValueError:
+                    raise ProviderError(f"{self.name}: response is not JSON: {raw[:200]!r}") from None
             except urllib.error.HTTPError as e:
                 body = e.read().decode("utf-8", "replace")[:500]
-                last = ProviderError(f"{self.name} HTTP {e.code}: {body}")
+                last = f"{self.name} HTTP {e.code}: {body}"
                 if e.code < 500 and e.code != 429:
                     break
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-                last = ProviderError(f"{self.name} unreachable at {self.base_url}: {e}")
+                last = f"{self.name} unreachable at {self.base_url}: {e}"
             if attempt < self.retries:
-                time.sleep(min(2 ** attempt, 8))
-        raise last  # type: ignore[misc]
+                time.sleep(min(self.backoff * 2 ** attempt, 8))
+        raise ProviderError(f"{last} (after {attempts} attempt{'s' if attempts > 1 else ''})")
 
     def chat(self, model, messages, temperature=0.0, max_tokens=512):
         data = self._post("/chat/completions", {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens})

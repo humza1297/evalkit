@@ -1,0 +1,18 @@
+# Fault-injection demo: deliberately broken mock models, to see how a run reports failures.
+# Each target should show up in the report's "Output health" table as an error kind or a sanity flag.
+#   evalkit run examples/realestate/evalkit.faults.mock.yaml
+project: real estate (fault injection, mock)
+confidential: true
+corpus: ./docs
+dataset: ./eval.jsonl
+pack: rag
+judge: mock/judge
+targets:
+  - {name: healthy,   type: rag, model: mock/extractive}
+  - {name: gibberish, type: rag, model: mock/gibberish}   # sanity: gibberish
+  - {name: looping,   type: rag, model: mock/loop}        # sanity: repetition
+  - {name: leaky,     type: rag, model: mock/leaky}       # sanity: leaked_tokens (<|im_end|>, writes the next user turn)
+  - {name: foreign,   type: rag, model: mock/foreign}     # sanity: wrong_script
+  - {name: empty,     type: rag, model: mock/empty}       # error: empty
+  - {name: down,      type: rag, model: mock/down}        # error: HTTP 5xx on every call
+  - {name: flaky,     type: rag, model: mock/flaky}       # error: HTTP 5xx on every 3rd call; `--resume` retries them

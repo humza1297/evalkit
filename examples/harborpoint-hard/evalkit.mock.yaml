@@ -12,6 +12,7 @@ scorers:
   - {name: refusal, weight: 1.0}
   - {name: must_not_contain, weight: 0.5}
   - {name: retrieval_hit, weight: 0.0}
+  - {name: sanity, weight: 0.0}
 targets:
   - {name: bm25,      type: rag, model: mock/extractive, retriever: bm25, top_k: 4, chunk_size: 600}
   - {name: embedding, type: rag, model: mock/extractive, retriever: embedding, embedder: mock/hash, top_k: 4, chunk_size: 600}

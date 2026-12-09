@@ -17,6 +17,7 @@ scorers:
   - {name: refusal, weight: 1.0}
   - {name: must_not_contain, weight: 0.5}
   - {name: retrieval_hit, weight: 0.0}
+  - {name: sanity, weight: 0.0}
 
 targets:
   # model comparison (same retrieval: hybrid, prefixed, smaller chunks so retrieval matters)

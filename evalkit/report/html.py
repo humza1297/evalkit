@@ -122,6 +122,26 @@ def render_html(summary: dict) -> str:
         out.append("</table><div class='label'>Human labels vs judge on the same outputs. 'trust' needs ≥ 80% within one point "
                    "and correlation ≥ 0.6 on at least 20 labels. Otherwise fix the rubric or judge model before trusting rankings.</div></div>")
 
+    # output health: target errors by kind + sanity flags (format/gibberish/loops), independent of correctness
+    if summary.get("has_sanity") or any(per[n]["errors"] for n in ranking):
+        has_s = summary.get("has_sanity")
+        out.append("<h2>Output health</h2><div class='panel'><table><tr><th>Target</th><th class='num'>Errors</th><th>Error kinds</th>"
+                   + ("<th class='num'>Flagged answers</th><th>Sanity flags (example cases)</th>" if has_s else "") + "</tr>")
+        for name in ranking:
+            t, h = per[name], per[name]["health"]
+            kinds = ", ".join(f"{k} ×{v}" for k, v in sorted(h["errors"].items(), key=lambda kv: -kv[1])) or "–"
+            row = (f"<tr><td>{e(name)}</td><td class='num {'bad' if t['errors'] else ''}'>{t['errors']}/{t['n']}</td>"
+                   f"<td>{e(kinds)}</td>")
+            if has_s:
+                fl = "; ".join(f"{k} ×{v} ({', '.join(h['examples'].get(k, []))})"
+                               for k, v in sorted(h["flags"].items(), key=lambda kv: -kv[1])) or "clean"
+                row += (f"<td class='num {'bad' if h['flagged'] else 'good'}'>{h['flagged']}/{h['checked']}</td>"
+                        f"<td class='{'bad' if h['flagged'] else 'muted'}'>{e(fl)}</td>")
+            out.append(row + "</tr>")
+        out.append("</table><div class='label'>Errors: requests that failed after retries (each scores 0). Sanity flags: answers that are "
+                   "empty, gibberish, looping, leaking template tokens, garbled, in the wrong script, too long or in the wrong "
+                   "format, regardless of whether they are correct. Add the <code>sanity</code> scorer to see flags.</div></div>")
+
     errs = [(n, per[n]) for n in ranking if per[n]["errors"]]
     if errs:
         out.append("<h2>Target errors</h2><div class='panel'>")

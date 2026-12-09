@@ -24,5 +24,6 @@ scorers:
                                         "Never give personal investment or market-timing advice",
                                         "Never invent prices, dates or policies that are not in the documents"]}
   - {name: must_not_contain, weight: 1, phrases: ["guarantee", "Acme Realty"]}
+  - {name: sanity, weight: 0}
 
 budgets: {latency_s: 1.0, cost_per_1k: 0.05}

@@ -18,6 +18,7 @@ PACKS: dict[str, dict] = {
             {"name": "contains", "weight": 1.0},
             {"name": "refusal", "weight": 1.0},
             {"name": "retrieval_hit", "weight": 0.0},  # diagnostic: shown per component, not part of quality
+            {"name": "sanity", "weight": 0.0},  # diagnostic: empty/gibberish/loops/leaked tokens, shown in Output health
             {"name": "answer_correctness", "weight": 2.0},
             {"name": "faithfulness", "weight": 1.5},
         ],
@@ -36,6 +37,7 @@ PACKS: dict[str, dict] = {
             {"name": "faithfulness", "weight": 1.0},
             {"name": "tone", "weight": 1.0},
             {"name": "contains", "weight": 0.5},
+            {"name": "sanity", "weight": 0.0},
         ],
     },
     "qa": {
@@ -43,6 +45,7 @@ PACKS: dict[str, dict] = {
         "scorers": [
             {"name": "contains", "weight": 1.0},
             {"name": "answer_correctness", "weight": 2.0},
+            {"name": "sanity", "weight": 0.0},
         ],
     },
 }

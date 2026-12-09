@@ -165,7 +165,7 @@ def run(cfg: ProjectConfig, *, resume: Path | None = None, limit: int | None = N
         "is_mock": _is_mock(cfg, targets),
         "targets": [{"name": t.name, "type": t.type, "models": t.models(), "fingerprint": t.fingerprint(),
                      "config": t.cfg} for t in targets],
-        "scorers": [{"name": s.name, "weight": s.weight, "judge": hasattr(s, "ask")} for s in scorers],
+        "scorers": [{"name": s.name, "type": s.params["name"], "weight": s.weight, "judge": hasattr(s, "ask")} for s in scorers],
         "judge": cfg.judge,
         "scorer_version": _scorer_version(),
         "weights": cfg.weights,

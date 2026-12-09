@@ -57,7 +57,7 @@ The report breaks quality down by these tags, which shows *where* each setup fai
 | Piece | What it is | Built-ins |
 |---|---|---|
 | Target | System under test | `model` (bare model + prompt), `rag` (chunk → retrieve → generate), `http` (client endpoint) |
-| Scorer | Value in [0, 1], or n/a, or error | `contains` (`must_contain`), `exact_match`, `regex`, `json_valid`, `must_not_contain`, `retrieval_hit`, `refusal`, `answer_correctness`, `faithfulness`, `rubric`, `tone`, `policy` |
+| Scorer | Value in [0, 1], or n/a, or error | `contains` (`must_contain`), `exact_match`, `regex`, `json_valid`, `must_not_contain`, `retrieval_hit`, `refusal`, `sanity`, `answer_correctness`, `faithfulness`, `rubric`, `tone`, `policy` |
 | Provider | Model host | `ollama`, `vllm`, `lmstudio` (local); `openrouter`, `together`, `groq` (remote); `mock`; any OpenAI-compatible URL under `providers:` |
 | Pack | Workflow defaults | `rag`, `chatbot`, `qa` |
 
@@ -99,6 +99,32 @@ The extra scorers for chatbots are:
 For a live bot, the `http` target accepts `body: {messages: "{history}", text: "{input}"}`.
 
 See `examples/realestate/evalkit.chatbot.mock.yaml` for a full config.
+
+## Broken models and output health
+
+**Failed requests.** Each request is tried up to 3 times. Server errors (5xx), rate limits (429), timeouts and connection failures are retried after 1 s and then 2 s. Other client errors, such as 404 for a missing model, fail at once. Set `retries`, `backoff` and `timeout` (default 120 s) under `providers:` to change this.
+
+There is no fallback to another model, because that would mix two models' answers into one score. A request that still fails becomes a target error: it scores 0 and the report shows its kind. `run --resume RUN_DIR` retries only the failed answers.
+
+**Broken answers.** The `sanity` scorer checks whether each answer is well-formed text, whatever its correctness. It needs no model calls. The packs include it with weight 0, so it reports problems without changing quality. It flags:
+- `empty`: no letters or digits
+- `gibberish`: symbol soup, or text with almost no common English words
+- `repetition`: repeated lines, looping phrases, or "hahahaha…"
+- `leaked_tokens`: chat-template markers such as `<|im_end|>`, `</think>` or `[INST]`, or the model writing the next `User:` turn
+- `garbled_chars`: replacement or control characters, or mojibake such as `â€”`
+- `wrong_script`: for example Cyrillic when Latin is expected
+- `truncated`: an unclosed code block
+- `too_short`, `too_long`
+- `bad_format`
+
+Options can be set on the scorer or per case in `metadata`:
+- `format: json` with `json_keys: [...]`, or `format_regex: "..."`
+- `min_chars`, `max_chars` (default 8000)
+- `language: en` (set `null` for non-English clients), `script: latin`
+
+The report's **Output health** table shows, per target, its errors by kind (empty, timeout, HTTP 5xx, rate limited and so on) and how many answers were flagged, with example case ids.
+
+**Testing the checks.** `examples/realestate/evalkit.faults.mock.yaml` runs deliberately broken mock models: `mock/gibberish`, `mock/loop`, `mock/leaky`, `mock/foreign`, `mock/empty`, `mock/down` and `mock/flaky`. Each failure should appear in Output health. `tests/test_sanity.py` also checks the retry policy against a local stub server.
 
 ## Comparing runs and trusting the judge
 

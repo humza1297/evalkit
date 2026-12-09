@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import json
 import math
+import re
+from collections import Counter
 from pathlib import Path
 
 from ..core.types import CaseResult
 from ..core.util import percentile
+from ..scorers.sanity import parse_flags
 
 
 def load_results(run_dir: Path) -> tuple[dict, list[CaseResult]]:
@@ -48,8 +51,45 @@ def budget_score(value: float | None, budget: float, missing: float = 0.0) -> fl
     return budget / value
 
 
+def error_kind(err: str) -> str:
+    """Bucket a target error message for the output-health table."""
+    e = err.lower()
+    if "emptyoutputerror" in e or "empty answer" in e:
+        return "empty"
+    if "confidential" in e:
+        return "blocked (confidential)"
+    if "timed out" in e or "timeout" in e:
+        return "timeout"
+    if "unreachable" in e or "connection" in e:
+        return "unreachable"
+    m = re.search(r"http (\d)\d\d", e)
+    if m:
+        return "rate limited (429)" if "http 429" in e else f"HTTP {m.group(1)}xx"
+    if "not json" in e or "unexpected chat response" in e:
+        return "malformed response"
+    return "other"
+
+
+def _health(rs: list[CaseResult], sanity_names: set[str]) -> dict:
+    errors: Counter = Counter(error_kind(r.response.error) for r in rs if r.response.error)
+    flags: Counter = Counter()
+    examples: dict[str, list[str]] = {}
+    checked = 0
+    for r in rs:
+        for s in r.scores:
+            if s.name in sanity_names and s.value is not None:
+                checked += 1
+                for f in parse_flags(s.reason):
+                    flags[f] += 1
+                    examples.setdefault(f, []).append(r.case.id)
+    flagged = sum(1 for r in rs if any(s.name in sanity_names and s.value == 0.0 for s in r.scores))
+    return {"errors": dict(errors), "flags": dict(flags), "examples": {k: v[:3] for k, v in examples.items()},
+            "checked": checked, "flagged": flagged}
+
+
 def aggregate(meta: dict, results: list[CaseResult], worst_n: int = 5) -> dict:
     scorer_names = [s["name"] for s in meta["scorers"]]
+    sanity_names = {s["name"] for s in meta["scorers"] if s.get("type", s["name"]) == "sanity"}
     targets_meta = {t["name"]: t for t in meta["targets"]}
     per: dict[str, dict] = {}
     for name in targets_meta:
@@ -89,6 +129,7 @@ def aggregate(meta: dict, results: list[CaseResult], worst_n: int = 5) -> dict:
             "scorers": scorers,
             "tags": {t: {"mean": _mean(v), "n": len(v)} for t, v in sorted(tags.items())},
             "worst": [r.to_dict() for r in worst],
+            "health": _health(rs, sanity_names),
         }
 
     w = meta["weights"]
@@ -109,7 +150,7 @@ def aggregate(meta: dict, results: list[CaseResult], worst_n: int = 5) -> dict:
     for i, k in enumerate(ranking, 1):
         per[k]["rank"] = i
     return {"meta": {**{k: v for k, v in meta.items() if k != "keys"}, "budgets": budgets}, "targets": per, "ranking": ranking,
-            "scorer_names": scorer_names, "n_results": len(results)}
+            "scorer_names": scorer_names, "n_results": len(results), "has_sanity": bool(sanity_names)}
 
 
 def write_report(run_dir: Path, baseline: Path | None | bool = None) -> dict:

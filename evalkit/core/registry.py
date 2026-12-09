@@ -34,6 +34,7 @@ BUILTIN_MODULES = [
     "evalkit.targets.rag",
     "evalkit.targets.http",
     "evalkit.scorers.deterministic",
+    "evalkit.scorers.sanity",
     "evalkit.scorers.judge",
 ]
 

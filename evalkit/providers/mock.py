@@ -6,6 +6,11 @@ Models:
   mock/lazy              always says it doesn't know
   mock/echo              returns the user message
   mock/broken            returns garbage (for judge-parsing tests)
+Fault injection (to test that a run catches broken models; the `sanity` scorer should flag each one):
+  mock/gibberish         random letter soup        mock/loop      repeats one sentence
+  mock/leaky             leaks template tokens     mock/foreign   answers in Cyrillic
+  mock/empty             empty string (target error) mock/down    raises like an HTTP 503 (target error)
+  mock/flaky             fails every 3rd call, else extractive
   mock/judge             scores '### ANSWER' against '### REFERENCE' or '### CONTEXT', replies JSON
   mock/generator         fake test-case generator (JSON question/answer from a passage)
   any model for embed()  hashed bag-of-words vectors
@@ -92,6 +97,37 @@ def _judge(user: str) -> str:
     return json.dumps({"score": score, "reason": f"mock overlap={x:.2f}"})
 
 
+class MockProviderError(RuntimeError):
+    pass
+
+
+def _soup(user: str) -> str:
+    h = hashlib.md5(user.encode("utf-8")).hexdigest() * 4
+    return " ".join("".join("qxzkvbjwptrsnmlgf"[int(c, 16)] for c in h[i:i + 7]) + "#@"[i % 2] for i in range(0, 84, 7))
+
+
+def _flaky(provider, user: str) -> str:
+    provider._flaky = getattr(provider, "_flaky", 0) + 1
+    if provider._flaky % 3 == 0:
+        raise MockProviderError("mock HTTP 503: flaky model (every 3rd call fails)")
+    return _extract(user)
+
+
+def _down(provider, user: str) -> str:
+    raise MockProviderError("mock HTTP 503: model is down")
+
+
+_FAULTS = {
+    "gibberish": lambda p, u: _soup(u),
+    "loop": lambda p, u: " ".join([_extract(u)] * 12) if _extract(u) != REFUSAL else "The answer is. " * 15,
+    "leaky": lambda p, u: _extract(u) + "<|im_end|>\n<|im_start|>user\nThanks!",
+    "foreign": lambda p, u: "Ответ находится в предоставленных документах, пожалуйста, свяжитесь с офисом для уточнения.",
+    "empty": lambda p, u: "",
+    "down": _down,
+    "flaky": _flaky,
+}
+
+
 @register("provider", "mock")
 class MockProvider(Provider):
     base_url = "mock://local"
@@ -113,6 +149,8 @@ class MockProvider(Provider):
         elif kind == "generator":
             self._calls = getattr(self, "_calls", 0) + 1
             text = _generate(user, self._calls)
+        elif kind in _FAULTS:
+            text = _FAULTS[kind](self, user)
         else:
             raise ValueError(f"unknown mock model '{model}'")
         pt = sum(len(m.get("content", "").split()) for m in messages)
