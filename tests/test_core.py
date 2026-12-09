@@ -34,6 +34,20 @@ def test_guard_blocks_remote_for_confidential():
     env.check_url("http://localhost:8080/chat", "http target")
 
 
+def test_local_presets_use_ipv4_loopback():
+    # "localhost" costs ~2 s per request on Windows (tries ::1 first); presets must stay on 127.0.0.1 and stay local
+    from urllib.parse import urlparse
+
+    from evalkit.providers import PRESETS
+
+    for name in ("ollama", "vllm", "lmstudio"):
+        host = urlparse(PRESETS[name]["base_url"]).hostname
+        assert host == "127.0.0.1", name
+        assert is_local_host(host)
+    p, _ = Env(confidential=True).resolve("ollama/llama3.2:3b", "target")
+    assert p.local and "127.0.0.1" in p.base_url
+
+
 def test_guard_allows_remote_when_not_confidential():
     env = Env(confidential=False)
     p, _ = env.resolve("groq/llama-3.1-8b-instant", "target")
