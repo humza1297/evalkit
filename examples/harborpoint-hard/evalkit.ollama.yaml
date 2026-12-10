@@ -39,4 +39,5 @@ targets:
      top_k: 4, chunk_size: 600}
 
 weights: {quality: 0.7, latency: 0.2, cost: 0.1}
-budgets: {latency_s: 4.0, min_quality: 0.5, vram_gb: 8}
+# 1 s: after the localhost fix (127.0.0.1) non-thinking setups answer in 0.5-0.7 s, so 4 s gave everyone full speed marks
+budgets: {latency_s: 1.0, min_quality: 0.5, vram_gb: 8}
