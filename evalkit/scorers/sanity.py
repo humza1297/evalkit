@@ -2,7 +2,8 @@
 
 Flags broken output that correctness judges handle badly or inconsistently: empty answers, gibberish, loops,
 leaked chat-template tokens, mojibake, the wrong script, runaway length and broken required formats.
-No model calls, so it is cheap enough to run on every case. Score is 1.0 when clean, 0.0 when any flag fires;
+No model calls, so it is cheap enough to run on every case. Score is 1.0 when clean, 0.0 when any flag fires.
+It is a gate by default: a flagged answer makes the case score 0 for quality (set `gate: false` to only report);
 the reason lists the flags ("flags: repetition, leaked_tokens | ...") and the report counts them per target.
 
 params (all optional; per-case metadata keys of the same name override):
@@ -177,6 +178,7 @@ def parse_flags(reason: str) -> list[str]:
 
 @register("scorer", "sanity")
 class Sanity(Scorer):
+    gate_default = True  # a broken answer scores 0 for quality even if it contains the right fact; `gate: false` = report only
     _KEYS = ("language", "script", "min_chars", "max_chars", "format", "json_keys", "format_regex")
 
     def score(self, case: Case, resp: Response) -> Score:

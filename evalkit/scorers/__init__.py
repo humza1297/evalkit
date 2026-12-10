@@ -13,6 +13,7 @@ class Scorer:
     """score() returns a value in [0, 1], or value=None when not applicable (reason) or failed (error)."""
 
     kind = ""
+    gate_default = False  # gate: a score below 1 makes the whole case score 0 (see core.runner.case_quality)
 
     def __init__(self, params: dict, env: "Env", project: "ProjectConfig"):
         self.params = dict(params)
@@ -20,6 +21,7 @@ class Scorer:
         self.project = project
         self.name: str = params.get("as") or params["name"]
         self.weight: float = float(params.get("weight", 1.0))
+        self.gate: bool = bool(params.get("gate", self.gate_default))
 
     def setup(self) -> None:
         pass

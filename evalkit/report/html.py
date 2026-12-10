@@ -138,9 +138,13 @@ def render_html(summary: dict) -> str:
                 row += (f"<td class='num {'bad' if h['flagged'] else 'good'}'>{h['flagged']}/{h['checked']}</td>"
                         f"<td class='{'bad' if h['flagged'] else 'muted'}'>{e(fl)}</td>")
             out.append(row + "</tr>")
+        gated = any(s.get("gate") for s in meta["scorers"] if s.get("type", s["name"]) == "sanity")
         out.append("</table><div class='label'>Errors: requests that failed after retries (each scores 0). Sanity flags: answers that are "
                    "empty, gibberish, looping, leaking template tokens, garbled, in the wrong script, too long or in the wrong "
-                   "format, regardless of whether they are correct. Add the <code>sanity</code> scorer to see flags.</div></div>")
+                   "format, regardless of whether they are correct. "
+                   + ("Flagged answers score 0 for quality (sanity is a gate)." if gated else
+                      "Flagged answers keep their quality score (sanity is report-only here)." if has_s else
+                      "Add the <code>sanity</code> scorer to see flags.") + "</div></div>")
 
     errs = [(n, per[n]) for n in ranking if per[n]["errors"]]
     if errs:

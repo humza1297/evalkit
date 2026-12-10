@@ -18,7 +18,7 @@ PACKS: dict[str, dict] = {
             {"name": "contains", "weight": 1.0},
             {"name": "refusal", "weight": 1.0},
             {"name": "retrieval_hit", "weight": 0.0},  # diagnostic: shown per component, not part of quality
-            {"name": "sanity", "weight": 0.0},  # diagnostic: empty/gibberish/loops/leaked tokens, shown in Output health
+            {"name": "sanity", "weight": 0.0},  # gate: empty/gibberish/looping/leaky answers score 0 (Output health)
             {"name": "answer_correctness", "weight": 2.0},
             {"name": "faithfulness", "weight": 1.5},
         ],

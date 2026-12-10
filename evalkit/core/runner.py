@@ -31,10 +31,18 @@ def build_scorers(cfg: ProjectConfig, env: Env) -> list:
     return [get("scorer", s["name"])(s, env, cfg) for s in cfg.scorers]
 
 
-def case_quality(resp: Response, scores: list[Score], weights: dict[str, float]) -> float | None:
+QUALITY_RULES = "v2: gate scorers"  # part of the scorer version: changing these rules rescores on --resume
+
+
+def case_quality(resp: Response, scores: list[Score], weights: dict[str, float],
+                 gates: frozenset[str] | set[str] = frozenset()) -> float | None:
     """Weighted mean of valid scores. A target error counts as 0 (the system failed the user);
-    scorer/judge errors are excluded (not the target's fault) and reported separately."""
+    scorer/judge errors are excluded (not the target's fault) and reported separately.
+    A gate scorer (`gate: true`) is a hard requirement: if it scores below 1, the case scores 0, whatever the
+    other scorers say (a correct answer wrapped in leaked template tokens is still a broken answer)."""
     if resp.error:
+        return 0.0
+    if any(s.name in gates and s.value is not None and s.value < 1.0 for s in scores):
         return 0.0
     valid = [(s.value, weights.get(s.name, 1.0)) for s in scores if s.value is not None]
     total = sum(w for _, w in valid)
@@ -64,7 +72,7 @@ def score_case(target_name: str, case: Case, resp: Response, scorers: list, key:
             except Exception as e:  # noqa: BLE001
                 scores.append(Score(s.name, None, error=f"{type(e).__name__}: {e}"))
     return CaseResult(key=key, target=target_name, case=case, response=resp, scores=scores,
-                      quality=case_quality(resp, scores, weights), rkey=rkey)
+                      quality=case_quality(resp, scores, weights, frozenset(s.name for s in scorers if s.gate)), rkey=rkey)
 
 
 def _scorer_version() -> str:
@@ -72,7 +80,7 @@ def _scorer_version() -> str:
     from ..scorers import deterministic, judge
 
     return stable_hash([judge.JUDGE_SYSTEM, judge.CORRECTNESS, judge.FAITHFULNESS, judge.RUBRIC, judge.TONE_CRITERIA,
-                        judge.POLICY_PREAMBLE, deterministic.REFUSAL_PATTERNS], 12)
+                        judge.POLICY_PREAMBLE, deterministic.REFUSAL_PATTERNS, QUALITY_RULES], 12)
 
 
 def target_hardware(target, env: Env) -> dict:
@@ -165,7 +173,7 @@ def run(cfg: ProjectConfig, *, resume: Path | None = None, limit: int | None = N
         "is_mock": _is_mock(cfg, targets),
         "targets": [{"name": t.name, "type": t.type, "models": t.models(), "fingerprint": t.fingerprint(),
                      "config": t.cfg} for t in targets],
-        "scorers": [{"name": s.name, "type": s.params["name"], "weight": s.weight, "judge": hasattr(s, "ask")} for s in scorers],
+        "scorers": [{"name": s.name, "type": s.params["name"], "weight": s.weight, "gate": s.gate, "judge": hasattr(s, "ask")} for s in scorers],
         "judge": cfg.judge,
         "scorer_version": _scorer_version(),
         "weights": cfg.weights,

@@ -101,6 +101,10 @@ def test_fault_injection_run_reports_every_failure(tmp_path):
     for name, flag in [("gibberish", "gibberish"), ("loop", "repetition"), ("leaky", "leaked_tokens"), ("foreign", "wrong_script")]:
         assert h[name]["flags"].get(flag) == 6, (name, h[name])
         assert h[name]["flagged"] == 6
+    # sanity is a gate: flagged answers score 0 even when exact_match is right (leaky contains the right number)
+    for name in ("gibberish", "loop", "leaky", "foreign"):
+        assert summary["targets"][name]["quality"] == 0.0, name
+    assert summary["targets"]["extractive"]["quality"] > 0  # clean: passes sanity, sentence fails exact_match
     assert h["empty"]["errors"] == {"empty": 6}
     assert h["down"]["errors"] == {"HTTP 5xx": 6}
     assert summary["targets"]["down"]["quality"] == 0.0
@@ -111,6 +115,19 @@ def test_fault_injection_run_reports_every_failure(tmp_path):
     run(load_config(cfg), resume=run_dir, progress=lambda *_: None)
     after = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))["targets"]
     assert after["flaky"]["errors"] == 0 and after["down"]["errors"] == 6
+
+
+def test_sanity_report_only_when_gate_false(tmp_path):
+    write_cases(tmp_path / "eval.jsonl", [{"id": "c1", "input": "What is the office phone number?", "expected": "555-0100",
+                                          "context": "The office phone number is 555-0100.", "metadata": {"must_contain": ["555-0100"]}}])
+    base = {"project": "gate", "dataset": "eval.jsonl", "targets": [{"name": "leaky", "type": "model", "model": "mock/leaky"}]}
+    q = {}
+    for gate in (True, False):
+        cfg = write_config(tmp_path / f"g{gate}.yaml", {**base, "scorers": ["contains", {"name": "sanity", "weight": 0, "gate": gate}]})
+        summary = json.loads((run(load_config(cfg), progress=lambda *_: None) / "summary.json").read_text(encoding="utf-8"))
+        q[gate] = summary["targets"]["leaky"]["quality"]
+        assert summary["targets"]["leaky"]["health"]["flagged"] == 1
+    assert q == {True: 0.0, False: 1.0}
 
 
 # ---- provider retry policy against a local stub server ----

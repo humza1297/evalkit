@@ -76,6 +76,12 @@ def test_case_quality_rules():
     assert case_quality(ok, [Score("a", None, error="judge broke"), Score("b", 0.5)], {}) == 0.5
     assert case_quality(ok, [Score("a", None, reason="n/a")], {}) is None
     assert case_quality(Response(error="boom"), [], {}) == 0.0
+    # gate scorers: below 1 zeroes the case even with weight 0; n/a gates are ignored
+    graded = [Score("correct", 1.0), Score("sanity", 0.0)]
+    assert case_quality(ok, graded, {"correct": 2, "sanity": 0}) == 1.0
+    assert case_quality(ok, graded, {"correct": 2, "sanity": 0}, {"sanity"}) == 0.0
+    assert case_quality(ok, [Score("correct", 1.0), Score("sanity", 1.0)], {"sanity": 0}, {"sanity"}) == 1.0
+    assert case_quality(ok, [Score("correct", 0.5), Score("sanity", None, reason="n/a")], {}, {"sanity"}) == 0.5
 
 
 def test_config_validation(tmp_path):

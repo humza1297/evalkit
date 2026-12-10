@@ -106,7 +106,7 @@ See `examples/realestate/evalkit.chatbot.mock.yaml` for a full config.
 
 There is no fallback to another model, because that would mix two models' answers into one score. A request that still fails becomes a target error: it scores 0 and the report shows its kind. `run --resume RUN_DIR` retries only the failed answers.
 
-**Broken answers.** The `sanity` scorer checks whether each answer is well-formed text, whatever its correctness. It needs no model calls. The packs include it with weight 0, so it reports problems without changing quality. It flags:
+**Broken answers.** The `sanity` scorer checks whether each answer is well-formed text, whatever its correctness. It needs no model calls. It is a **gate**: a flagged answer scores 0 for quality even if it contains the right fact. A correct answer followed by leaked `<|im_end|>` tokens is still broken for the client. Set `{name: sanity, gate: false}` to only report flags. Any scorer can be made a gate with `gate: true`; it then has to score 1 or the case scores 0. The packs include `sanity` with weight 0, so it never adds to quality, only gates it. It flags:
 - `empty`: no letters or digits
 - `gibberish`: symbol soup, or text with almost no common English words
 - `repetition`: repeated lines, looping phrases, or "hahahaha…"
