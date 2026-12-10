@@ -150,3 +150,15 @@ def test_target_error_recorded_not_fatal(project):
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     bad = summary["targets"]["badmock"]
     assert bad["errors"] == 3 and bad["quality"] == 0.0
+
+
+def test_cache_refresh_ignores_stored_entries_but_writes(tmp_path):
+    path = tmp_path / "c.sqlite"
+    c = Cache(path)
+    c.set("k", {"latency": 2.4})
+    c.close()
+    fresh = Cache(path, refresh=True)
+    assert fresh.get("k") is None  # stored (stale) entry ignored
+    fresh.set("k", {"latency": 0.3})
+    fresh.close()
+    assert Cache(path).get("k") == {"latency": 0.3}  # new result re-primes the cache

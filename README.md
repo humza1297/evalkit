@@ -50,7 +50,7 @@ The report breaks quality down by these tags, which shows *where* each setup fai
 5. `evalkit review clients/<name>/eval.jsonl` lets you accept, edit or reject each draft. Progress is saved after every decision.
 6. `evalkit freeze clients/<name>/eval.jsonl` writes a read-only `eval.v1.jsonl`. Point `dataset:` at it.
 7. `evalkit check CONFIG` validates the config, runs the confidentiality guard and pings the providers.
-8. `evalkit run CONFIG` writes `runs/<timestamp>/report.html`. If a run is interrupted, continue it with `--resume runs/<timestamp>`.
+8. `evalkit run CONFIG` writes `runs/<timestamp>/report.html`. If a run is interrupted, continue it with `--resume runs/<timestamp>`. Model answers are cached and keep the latency measured when they were first generated. Use `--no-cache` for fresh latency numbers.
 
 ## Concepts
 

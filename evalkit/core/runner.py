@@ -18,9 +18,9 @@ from .types import Case, CaseResult, Response, Score
 from .util import stable_hash
 
 
-def build_env(cfg: ProjectConfig) -> Env:
+def build_env(cfg: ProjectConfig, refresh_cache: bool = False) -> Env:
     return Env(confidential=cfg.confidential, providers_cfg=cfg.providers, local_hosts=cfg.local_hosts,
-               cache=Cache(cfg.cache_path, enabled=cfg.cache))
+               cache=Cache(cfg.cache_path, enabled=cfg.cache, refresh=refresh_cache))
 
 
 def build_targets(cfg: ProjectConfig, env: Env) -> list:
@@ -122,7 +122,7 @@ def _is_mock(cfg: ProjectConfig, targets: list) -> bool:
 
 
 def run(cfg: ProjectConfig, *, resume: Path | None = None, limit: int | None = None,
-        progress: Callable[[str], None] = print) -> Path:
+        progress: Callable[[str], None] = print, refresh_cache: bool = False) -> Path:
     load_builtins()
     if not cfg.dataset or not cfg.dataset.exists():
         raise FileNotFoundError(f"dataset not found: {cfg.dataset}")
@@ -135,7 +135,7 @@ def run(cfg: ProjectConfig, *, resume: Path | None = None, limit: int | None = N
     if not cases:
         raise ValueError(f"no usable cases in {cfg.dataset} (pending/rejected cases are excluded; run 'review')")
 
-    env = build_env(cfg)
+    env = build_env(cfg, refresh_cache)
     targets = build_targets(cfg, env)
     scorers = build_scorers(cfg, env)
     for obj in [*targets, *scorers]:

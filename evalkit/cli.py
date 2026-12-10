@@ -11,7 +11,7 @@ def _cmd_run(args) -> int:
     from .report import aggregate, load_results
 
     cfg = load_config(args.config)
-    run_dir = run(cfg, resume=Path(args.resume) if args.resume else None, limit=args.limit)
+    run_dir = run(cfg, resume=Path(args.resume) if args.resume else None, limit=args.limit, refresh_cache=args.no_cache)
     meta, results = load_results(run_dir)
     s = aggregate(meta, results)
     print("\nRanking:")
@@ -186,6 +186,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("config")
     r.add_argument("--resume", help="existing run directory to continue")
     r.add_argument("--limit", type=int, help="only the first N cases")
+    r.add_argument("--no-cache", action="store_true",
+                   help="ignore cached model answers and judge scores (cached answers keep their original latency); "
+                        "new results are still cached")
     r.set_defaults(fn=_cmd_run)
 
     rp = sub.add_parser("report", help="re-render the report for a run directory")
