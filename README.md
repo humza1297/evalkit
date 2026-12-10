@@ -24,7 +24,7 @@ The demo uses the deterministic `mock` provider, so its ranking is a pipeline de
 | Example | What it is |
 |---|---|
 | `examples/realestate/` | Small starter: 5 documents and 18 cases, plus mock, smoke, Ollama and chatbot configs. Real models score about 0.97 on it, too easy to separate them |
-| `examples/harborpoint-hard/` | 26 documents (md, txt, csv, docx) and 53 cases built to separate models and retrieval settings |
+| `examples/harborpoint-hard/` | 26 documents (md, txt, csv, docx) and 53 cases built to separate models and retrieval settings. **Latest results: [RESULTS.md](examples/harborpoint-hard/results/RESULTS.md)** |
 
 The hard example's cases are tagged by type:
 - `superseded`: an old policy contradicts the current one
