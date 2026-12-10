@@ -2,7 +2,7 @@
 
 A modular evaluation system for comparing open-source models and client AI pipelines (RAG, chatbot) on a client's own data. The design is in `PLAN.md`.
 
-**Always start by reading `CHECKLIST.md`.** Continue from the first unchecked item, and tick items as soon as they land on disk.
+**Always start by reading `HANDOFF.md` (current state, recent work, gotchas) and `CHECKLIST.md`.** Continue from the first unchecked item, and tick items as soon as they land on disk.
 
 - Venv: `.venv\Scripts\python`. Tests: `.venv\Scripts\python -m pytest -q`
 - Offline demo (no models needed): `.venv\Scripts\python -m evalkit run examples/realestate/evalkit.mock.yaml`
